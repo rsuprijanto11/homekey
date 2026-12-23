@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Homekey: singing practice</title>
+<style>
+:root{
+  --ground:#eef1f6; --panel:#fff; --ink:#1b2340; --soft:#58617f; --line:#d2d8e5;
+  --guide:#8fa3d4; --voice:#d1481f; --act:#263a8b; --act-ink:#fff; --wash:#e1e7f6;
+}
+@media (prefers-color-scheme:dark){:root{
+  --ground:#12172a; --panel:#1b2239; --ink:#e9ecf7; --soft:#a3acca; --line:#333d5e;
+  --guide:#5f76b8; --voice:#ff8a5f; --act:#a9bbff; --act-ink:#12172a; --wash:#262f4e;
+}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--ground);color:var(--ink);font:16px/1.5 "Segoe UI",system-ui,sans-serif}
+h1,h2,h3,.brand,.big{font-family:Bahnschrift,"Avenir Next",system-ui,sans-serif;line-height:1.2;text-wrap:balance}
+h1{font-size:1.9rem;margin:0 0 .4rem}h2{font-size:1.25rem;margin:0 0 .5rem}h3{font-size:1rem;margin:0}
+p{margin:0 0 .8rem;max-width:62ch}
+.soft{color:var(--soft)}
+.wrap{max-width:900px;margin:0 auto;padding:0 20px 60px}
+header{display:flex;flex-wrap:wrap;gap:8px 28px;align-items:center;padding:18px 0;margin-bottom:22px;border-bottom:1px solid var(--line)}
+.brand{font-size:1.25rem;font-weight:700}
+nav{display:flex;flex-wrap:wrap;gap:4px}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:9px 15px;min-height:42px}
+button:hover{border-color:var(--act)}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--guide);outline-offset:2px}
+nav button{border-color:transparent;background:none}
+nav button[aria-current=page],button[aria-pressed=true]{background:var(--wash);border-color:var(--act);font-weight:600}
+.go{background:var(--act);color:var(--act-ink);border-color:var(--act);font-weight:600}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px;margin-bottom:18px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.row+.row,#rDrill+.row,#rDrill+*+.row,.panel>.row{margin-top:12px}
+select,input[type=number]{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px;min-height:42px}
+label{display:inline-flex;gap:8px;align-items:center;flex-wrap:wrap}
+fieldset{border:0;padding:0;margin:0 0 16px}legend{padding:0;margin-bottom:8px;font-weight:600}
+ol.plan{list-style:none;margin:0 0 18px;padding:0}
+ol.plan li{display:grid;grid-template-columns:4.5em 1fr;gap:4px 12px;padding:11px 0;border-top:1px solid var(--line)}
+ol.plan .t{font-variant-numeric:tabular-nums;color:var(--soft)}
+canvas{display:block;margin-bottom:12px;width:100%;height:300px;border-radius:10px;background:var(--panel);border:1px solid var(--line)}
+.big{font-size:2.6rem;font-weight:700;font-variant-numeric:tabular-nums}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:16px}
+.stats .big{font-size:1.7rem}
+.turn{font-weight:700;font-size:1.15rem}.turn.sing{color:var(--voice)}
+.keys{display:flex;gap:2px;margin:14px 0}
+.keys i{flex:1;height:34px;min-width:0;background:var(--wash);border-radius:3px}
+.keys i.blk{opacity:.55}.keys i.in{background:var(--guide);opacity:1}.keys i.now{background:var(--voice);opacity:1}
+.days{display:grid;grid-template-columns:repeat(14,minmax(0,28px));gap:5px;margin:10px 0}
+.days i{aspect-ratio:1;border-radius:5px;background:var(--wash)}.days i.on{background:var(--act)}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%}
+th,td{text-align:left;padding:8px 14px 8px 0;border-top:1px solid var(--line);white-space:nowrap}
+.rec{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+audio{max-width:100%}input[type=range]{accent-color:var(--act);width:min(260px,100%)}
+#msg{background:var(--wash);border-left:4px solid var(--voice);padding:12px 16px;border-radius:6px;margin-bottom:18px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="brand">Homekey</div>
+  <nav aria-label="Sections">
+    <button data-tab="practice">Practice</button><button data-tab="range">My range</button>
+    <button data-tab="pitch">Live pitch</button><button data-tab="songs">Songs</button>
+    <button data-tab="progress">Progress</button>
+  </nav>
+</header>
+<div id="msg" role="alert" hidden></div>
+<main>
+
+<section id="practice">
+  <div id="setup">
+    <div class="panel" id="needRange">
+      <h2>Start with a range check</h2>
+      <p>It takes about two minutes. Homekey then pitches every exercise to your voice. Until then, it uses a middle-of-the-road range.</p>
+      <button class="go" id="toRange">Check my range</button>
+    </div>
+    <div class="panel" id="listenBack" hidden>
+      <h2>Listen back to last time</h2>
+      <p class="soft">You recorded this on an earlier day. Notice one thing you like and one thing to try today.</p>
+      <div id="lastRec"></div>
+    </div>
+    <h1>Today's practice</h1>
+    <p class="soft">For each exercise, listen to the pattern first, then sing it back. The guide goes quiet on your turn, so you don't need headphones.</p>
+    <fieldset><legend>How does your voice feel?</legend><div class="row" id="feel">
+      <button data-v="rusty">Rusty</button><button data-v="ok">Warmed up</button><button data-v="ready">Ready to work</button></div></fieldset>
+    <fieldset><legend>How long do you have?</legend><div class="row" id="mins">
+      <button data-v="5">5 minutes</button><button data-v="10">10 minutes</button></div></fieldset>
+    <ol class="plan" id="plan"></ol>
+    <button class="go" id="start">Start practice</button>
+    <p class="soft" style="margin-top:16px">Singing should never hurt. Stop if you feel pain or tightness. See a doctor about hoarseness that lasts more than three weeks.</p>
+  </div>
+  <div id="runner" hidden>
+    <p class="soft" id="rCount"></p>
+    <h1 id="rName"></h1>
+    <p id="rHow"></p>
+    <div id="rDrill">
+      <div class="row" style="justify-content:space-between;margin-bottom:8px"><span class="turn" id="rTurn"></span><span id="rHint" class="soft" aria-live="polite"></span></div>
+      <canvas id="roll" role="img" aria-label="Guide notes with your sung pitch drawn over them"></canvas>
+      <div class="row"><button id="lower">Too high, go lower</button><button id="higher">Too low, go higher</button></div>
+    </div>
+    <div id="rSong" class="panel" hidden>
+      <div class="big" id="songTime"></div>
+      <div class="row"><button class="go" id="recBtn">Record 30 seconds</button><span id="recState" class="soft"></span></div>
+    </div>
+    <div class="row"><button id="pause">Pause</button><button id="next">Next exercise</button><button id="quit">End practice</button><span class="soft" id="rLeft"></span></div>
+  </div>
+  <div id="done" class="panel" hidden>
+    <h1>Practice done</h1><p id="doneText"></p><button class="go" id="again">Back to practice</button>
+  </div>
+</section>
+
+<section id="range" hidden>
+  <h1>My range</h1>
+  <div id="rangeHome">
+    <div class="panel">
+      <div id="rangeStats"></div>
+      <div class="keys" id="rangeKeys" aria-hidden="true"></div>
+      <div class="row"><button class="go" id="rcStart">Start range check</button></div>
+      <p class="soft" style="margin-top:14px">Repeat this every month or so. Ranges move with sleep, health, hormones, age and practice.</p>
+    </div>
+    <div class="panel">
+      <h2>Set it by hand</h2>
+      <div class="row"><label>Lowest <select id="mLo"></select></label><label>Highest <select id="mHi"></select></label><button id="mSave">Save range</button></div>
+      <h2 style="margin-top:22px">Where your voice shifts</h2>
+      <p class="soft">This is where chest voice hands over to head voice. These are typical spots, so choose the one that matches where yours flips or cracks.</p>
+      <select id="zone" aria-label="Shift area"><option value="64,67">Higher voices: E4 to G4</option><option value="60,65">Lower voices: C4 to F4</option></select>
+    </div>
+  </div>
+  <div id="rc" class="panel" hidden>
+    <h2 id="rcTitle"></h2><p id="rcHow"></p>
+    <div class="big" id="rcBig">–</div><p class="soft" id="rcSub" aria-live="polite"></p>
+    <div class="row"><button class="go" id="rcNext">Save and continue</button><button id="rcRedo">Try again</button><button id="rcCancel">Cancel</button></div>
+  </div>
+</section>
+
+<section id="pitch" hidden>
+  <h1>Live pitch</h1>
+  <p class="soft">Sing anything and watch the line. Play a note to match it.</p>
+  <div class="row" style="align-items:baseline"><span class="big" id="lpNote">–</span><span id="lpCents" class="soft"></span></div>
+  <canvas id="live" role="img" aria-label="Your pitch over the last eight seconds"></canvas>
+  <div class="row"><button class="go" id="lpToggle">Turn on microphone</button><label>Note <select id="lpRef"></select></label><button id="lpPlay">Play note</button></div>
+</section>
+
+<section id="songs" hidden>
+  <h1>Songs</h1>
+  <div class="panel">
+    <h2>Find your key</h2>
+    <p class="soft">Enter the lowest and highest notes of the melody. Sheet music or a quick search for the song's vocal range will tell you.</p>
+    <div class="row"><label>Lowest <select id="sLo"></select></label><label>Highest <select id="sHi"></select></label><label>Original key <select id="sKey"></select></label></div>
+    <p id="sOut" style="margin:16px 0 0;font-weight:600" aria-live="polite"></p>
+  </div>
+  <div class="panel">
+    <h2>Slow down and loop a hard part</h2>
+    <p class="soft">Open a song file from your computer. Slowing it down keeps the pitch the same.</p>
+    <input type="file" id="file" accept="audio/*" aria-label="Song file">
+    <div id="player" hidden>
+      <audio id="aud" controls style="width:100%;margin-top:14px"></audio>
+      <div class="row"><label>Speed <input type="range" id="speed" min="50" max="100" step="5" value="100"></label><span id="speedV">100%</span></div>
+      <div class="row"><button id="setA">Set loop start</button><button id="setB">Set loop end</button><button id="clr">Clear loop</button><span class="soft" id="loopV">No loop set</span></div>
+    </div>
+  </div>
+</section>
+
+<section id="progress" hidden>
+  <h1>Progress</h1>
+  <div class="panel"><h2>Last four weeks</h2><div class="days" id="days" aria-hidden="true"></div><p class="soft" id="daysV"></p></div>
+  <div class="panel"><h2>Range checks</h2><div class="scroll" id="hist"></div></div>
+  <div class="panel"><h2>Notes to work on</h2><p id="weak"></p></div>
+  <div class="panel"><h2>Recordings</h2><p class="soft">Stored only in this browser.</p><div id="recs"></div></div>
+  <button id="wipe">Delete all my data</button>
+</section>
+</main>
+</div>
+
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const NAMES=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
+const nn=m=>{m=Math.round(m);return NAMES[((m%12)+12)%12]+(Math.floor(m/12)-1)};
+const hz=m=>440*2**((m-69)/12), midi=f=>69+12*Math.log2(f/440);
+const median=a=>{const s=[...a].sort((x,y)=>x-y);return s[s.length>>1]};
+const mmss=s=>{s=Math.max(0,Math.ceil(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+const dayKey=(d=new Date())=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const nice=k=>new Date(k+'T12:00').toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'});
+
+/* ---------- saved data ---------- */
+const KEY='homekey.v1';
+let S={range:null,history:[],zone:[64,67],feel:'ok',mins:5,days:{},notes:{}};
+try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){say('Your browser is blocking storage, so progress will not be saved.')}};
+function say(t){$('msg').textContent=t||'';$('msg').hidden=!t}
+const rangeNow=()=>S.range||{lo:52,hi:72};
+// Slightly below the halfway point: the top of a range is less comfortable than the bottom.
+const midOf=r=>Math.round(r.lo+(r.hi-r.lo)*.42);
+
+/* recordings live in IndexedDB */
+function db(){return new Promise((ok,no)=>{const q=indexedDB.open('homekey',1);
+  q.onupgradeneeded=()=>q.result.createObjectStore('recs',{keyPath:'id'});q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)})}
+async function recs(mode,fn){const d=await db();return new Promise((ok,no)=>{const t=d.transaction('recs',mode),r=fn(t.objectStore('recs'));
+  t.oncomplete=()=>{d.close();ok(r&&r.result)};t.onerror=()=>{d.close();no(t.error)}})}
+
+/* ---------- audio ---------- */
+let ctx,analyser,stream,source,buf,playing=[];
+async function audio(){ctx=ctx||new AudioContext();if(ctx.state!=='running')await ctx.resume()}
+async function micOn(){
+  await audio();
+  if(stream)return true;
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+    source=ctx.createMediaStreamSource(stream);analyser=ctx.createAnalyser();
+    analyser.fftSize=ctx.sampleRate>50000?4096:2048;buf=new Float32Array(analyser.fftSize);source.connect(analyser);
+    say('');return true;
+  }catch(e){stream=null;say('Homekey can\'t hear you. Allow the microphone in your browser\'s address bar and check that one is plugged in, then try again.');return false}
+}
+function micOff(){if(stream){source.disconnect();stream.getTracks().forEach(t=>t.stop());stream=null}recent=[]}
+
+// Pitch by normalised autocorrelation (McLeod method). Returns Hz or null.
+function detectPitch(x,sr){
+  let e=0;for(const v of x)e+=v*v;if(Math.sqrt(e/x.length)<.006)return null;
+  const max=Math.min(Math.ceil(sr/60),x.length>>1),W=x.length-max,n=new Float32Array(max+1);
+  for(let t=1;t<=max;t++){let a=0,m=0;for(let j=0;j<W;j++){const p=x[j],q=x[j+t];a+=p*q;m+=p*p+q*q}n[t]=m?2*a/m:0}
+  let t=1;while(t<max&&n[t]>0)t++;
+  const peaks=[];let best=0;
+  while(t<max){while(t<max&&n[t]<=0)t++;let p=t;while(t<max&&n[t]>0){if(n[t]>n[p])p=t;t++}
+    if(p>1&&p<max-1&&n[p]>=n[p-1]&&n[p]>=n[p+1]){peaks.push(p);best=Math.max(best,n[p])}}
+  if(best<.8)return null;
+  const p=peaks.find(p=>n[p]>=best*.9),a=n[p-1],b=n[p],c=n[p+1],d=a-2*b+c;
+  const f=sr/(p+(d?(a-c)/(2*d):0));return f<60||f>1400?null:f;
+}
+let recent=[];
+function hear(){ // smoothed midi pitch right now, or null
+  if(!stream)return null;analyser.getFloatTimeDomainData(buf);const f=detectPitch(buf,ctx.sampleRate);
+  if(!f){recent=[];return null}recent.push(midi(f));if(recent.length>3)recent.shift();return median(recent);
+}
+function tone(notes,at,slide){ // notes: [{m,d}]
+  const o=ctx.createOscillator(),g=ctx.createGain(),o2=ctx.createOscillator(),g2=ctx.createGain();
+  o.type='triangle';o2.type='sine';g2.gain.value=.25;o.connect(g);o2.connect(g2);g2.connect(g);g.connect(ctx.destination);
+  g.gain.setValueAtTime(0,at);let t=at;
+  notes.forEach((n,i)=>{const f=hz(n.m);
+    if(slide&&i){o.frequency.exponentialRampToValueAtTime(f,t);o2.frequency.exponentialRampToValueAtTime(f*2,t)}
+    else{o.frequency.setValueAtTime(f,t);o2.frequency.setValueAtTime(f*2,t)}
+    if(!slide||!i){g.gain.setTargetAtTime(.22,t,.015)}
+    t+=n.d;if(!slide)g.gain.setTargetAtTime(.05,t-.09,.03)});
+  g.gain.setTargetAtTime(0,t-.05,.03);o.start(at);o2.start(at);o.stop(t+.25);o2.stop(t+.25);playing.push(o,o2);
+  o.onended=()=>{playing=playing.filter(p=>p!==o&&p!==o2)};
+}
+function hush(){playing.forEach(p=>{try{p.stop()}catch(e){}});playing=[]}
+
+/* ---------- exercises ---------- */
+const ev=(ns,d,last)=>ns.map((n,i)=>({n,d:i===ns.length-1?last||d:d}));
+const EX={
+  hum:{name:'Easy hum',how:'Lips closed, teeth apart, low and quiet. Feel a buzz around your lips and nose.',seq:ev([7,5,4,2,0],.6,1.1)},
+  lip:{name:'Lip trills',how:'Blow through loose lips so they flutter, and keep the air steady. If they stop, press your cheeks in gently with your fingers.',seq:ev([0,2,4,5,7,5,4,2,0],.42,.9)},
+  straw:{name:'Straw slide',how:'Hum through a straw, or through tightly rounded lips. Slide smoothly up and back down with no bumps.',slide:true,seq:[{n:0,d:0},{n:7,d:2.2},{n:0,d:2.2}]},
+  hold:{name:'Long steady note',how:'Breathe low, then hold an "ah" at an easy volume. Aim for a level line. Stop before you have to squeeze.',seq:[{n:0,d:7}]},
+  shift:{name:'Across the shift',how:'Sing a soft, narrow "noo". Let the top note get lighter instead of louder. A wobble or crack here is normal.',seq:ev([0,4,7,4,0],.65,1)},
+  spot:{name:'Your tricky notes',how:'Sing "noo" slowly on the notes you have found hardest to land. Listen for the pitch before you open your mouth.',seq:ev([0,2,4,2,0],.75,1.1)},
+  song:{name:'Sing something you like',how:'Pick part of a song that sits comfortably. Record 30 seconds if you want to. You can wait until another day to listen back.'}
+};
+const topOf=x=>Math.max(...EX[x].seq.map(s=>s.n));
+function weakNote(){ // the note missed by most, once there is enough evidence
+  const r=rangeNow();const c=Object.entries(S.notes).filter(([m,v])=>v.n>=60&&+m>=r.lo+2&&+m<=r.hi-3&&v.e/v.n>35).sort((a,b)=>b[1].e/b[1].n-a[1].e/a[1].n);
+  return c.length?+c[0][0]:null}
+function buildPlan(){
+  const w=weakNote(),focus=w!=null&&S.feel!=='rusty'?'spot':'shift';
+  let p=S.mins==10?[['hum',90],['lip',90],['straw',75],['hold',75],[focus,120],['song',150]]:[['hum',60],['lip',75],[focus,90],['song',75]];
+  const f=p.length-2,delta=S.feel==='rusty'?30:S.feel==='ready'?-15:0;p[0][1]+=delta;p[f][1]-=delta;
+  return p.map(([x,secs])=>({x,secs}));
+}
+function keysFor(x){
+  const r=rangeNow(),mid=midOf(r),top=topOf(x),[inLo,inHi]=S.feel==='rusty'?[2,5]:S.feel==='ready'?[0,1]:[1,3];
+  let lo=r.lo+inLo,hi=r.hi-inHi-top;if(hi<lo)lo=hi=clamp(Math.round((r.lo+r.hi-top)/2),r.lo,Math.max(r.lo,r.hi-top));
+  let a,b;
+  if(x==='hum'){a=mid-5;b=mid-9}
+  else if(x==='hold'){a=mid-2;b=mid+3}
+  else if(x==='shift'){a=S.zone[0]-7;b=S.zone[1]-5}
+  else if(x==='spot'){const w=weakNote()??mid;a=w-4;b=w}
+  else{a=mid-5;b=mid+1}
+  a=clamp(a,lo,hi);b=clamp(b,lo,hi);const up=[],s=b<a?-1:1;for(let m=a;s>0?m<=b:m>=b;m+=s)up.push(m);
+  return up.concat(up.slice(1,-1).reverse());
+}
+
+/* ---------- drawing ---------- */
+const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+function surface(c,lo,hi){
+  const d=devicePixelRatio||1,w=c.clientWidth,h=c.clientHeight;
+  if(c.width!==Math.round(w*d)||c.height!==Math.round(h*d)){c.width=Math.round(w*d);c.height=Math.round(h*d)}
+  const g=c.getContext('2d');g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,w,h);
+  const y=m=>h-14-(m-lo)/(hi-lo)*(h-28),L=46;g.font='12px "Segoe UI",sans-serif';g.textBaseline='middle';
+  const every=hi-lo>16?2:1;
+  for(let m=Math.ceil(lo);m<=hi;m++){if(NAMES[m%12].length>1||(every>1&&![0,4,7,9].includes(m%12)))continue;
+    g.strokeStyle=css('--line');g.lineWidth=1;g.beginPath();g.moveTo(L,y(m));g.lineTo(w,y(m));g.stroke();g.fillStyle=css('--soft');g.fillText(nn(m),10,y(m))}
+  return {g,w,h,y,L};
+}
+function trace(g,pts,x,y){g.strokeStyle=css('--voice');g.lineWidth=4;g.lineJoin=g.lineCap='round';g.beginPath();let pen=false,pm=0;
+  for(const p of pts){if(p.m==null){pen=false;continue}const j=pen&&Math.abs(p.m-pm)<3;j?g.lineTo(x(p.t),y(p.m)):g.moveTo(x(p.t),y(p.m));pen=true;pm=p.m}g.stroke()}
+
+/* ---------- practice runner ---------- */
+let R=null;
+function renderSetup(){
+  $('needRange').hidden=!!S.range;
+  for(const [id,k] of [['feel','feel'],['mins','mins']])$(id).querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v==S[k]));
+  $('plan').replaceChildren(...buildPlan().map(p=>{const li=document.createElement('li'),k=EX[p.x].seq?keysFor(p.x):null;
+    li.innerHTML='<span class="t"></span><div><h3></h3><span class="soft"></span></div>';li.children[0].textContent=mmss(p.secs);
+    li.querySelector('h3').textContent=EX[p.x].name;li.querySelector('.soft').textContent=k?nn(Math.min(...k))+' to '+nn(Math.max(...k)+topOf(p.x)):'Your choice';return li}));
+}
+$('feel').onclick=$('mins').onclick=e=>{const b=e.target.closest('button');if(!b)return;S[b.parentNode.id]=b.parentNode.id==='mins'?+b.dataset.v:b.dataset.v;save();renderSetup()};
+async function showLast(){let l=[];try{l=await recs('readonly',s=>s.getAll())||[]}catch(e){}
+  const old=l.filter(r=>r.day<dayKey()).pop();$('listenBack').hidden=!old;if(old)$('lastRec').replaceChildren(recRow(old))}
+
+$('start').onclick=async()=>{
+  $('start').disabled=true;await micOn();$('start').disabled=false;
+  R={steps:buildPlan(),i:-1,paused:false,sang:0,t0:ctx.currentTime,spent:0};$('setup').hidden=true;$('done').hidden=true;$('runner').hidden=false;$('pause').textContent='Pause';
+  step();R.timer=setInterval(tick,33);
+};
+function step(){
+  stopRec();hush();R.i++;if(R.i>=R.steps.length)return finish(true);
+  const s=R.steps[R.i],e=EX[s.x];R.used=0;R.last=ctx.currentTime;R.k=0;R.off=0;R.keys=e.seq?keysFor(s.x):null;R.dur=e.seq?e.seq.reduce((a,b)=>a+b.d,0):0;
+  $('rCount').textContent='Exercise '+(R.i+1)+' of '+R.steps.length;$('rName').textContent=e.name;$('rHow').textContent=e.how;$('rHint').textContent='';
+  $('rDrill').hidden=!e.seq;$('rSong').hidden=!!e.seq;$('next').textContent=R.i===R.steps.length-1?'Finish':'Next exercise';$('recState').textContent='';
+  if(e.seq)round();
+}
+function round(){
+  hush();recent=[];const s=R.steps[R.i],e=EX[s.x],r=rangeNow();
+  R.root=clamp(R.keys[R.k%R.keys.length]+R.off,r.lo,Math.max(r.lo,r.hi-topOf(s.x)));
+  R.phase='listen';R.p0=ctx.currentTime+.15;R.tr=[];R.dev=[];
+  R.notes=e.seq.map(n=>({m:R.root+n.n,d:n.d}));
+  tone(R.notes,R.p0,e.slide);
+  // one short starting note just before the singer's turn
+  R.sing0=R.p0+R.dur+.95;tone([{m:R.notes[0].m,d:.35}],R.p0+R.dur+.35);
+}
+function targetAt(t){let a=0;const e=EX[R.steps[R.i].x];
+  if(e.slide){for(let i=1;i<R.notes.length;i++){const n=R.notes[i];if(t<=a+n.d)return{m:R.notes[i-1].m+(n.m-R.notes[i-1].m)*(t-a)/n.d,into:0};a+=n.d}return null}
+  for(const n of R.notes){if(t<a+n.d)return{m:n.m,into:t-a};a+=n.d}return null}
+function tick(){
+  if(!R||R.paused)return;const now=ctx.currentTime,s=R.steps[R.i],e=EX[s.x];const dt=now-R.last;R.used+=dt;R.spent+=dt;R.last=now;
+  $('rLeft').textContent=mmss(s.secs-R.used)+' left';
+  if(!e.seq){$('songTime').textContent=mmss(s.secs-R.used);return}
+  const singing=now>=R.sing0;
+  if(singing){const t=now-R.sing0;
+    if(t<=R.dur){let m=hear(),g=targetAt(t);
+      if(m!=null&&g){const oct=Math.round((m-g.m)/12)*12;m-=oct;R.sang++;
+        if(!e.slide&&g.into>.18)R.dev.push({c:(m-g.m)*100,m:g.m})}
+      R.tr.push({t,m})}
+    else if(t>R.dur+.45){feedback(e);R.k++;if(R.used>=s.secs)return step();return round()}}
+  const ready=!singing&&now>R.p0+R.dur+.1;
+  $('rTurn').textContent=singing?'Your turn, sing':ready?'Get ready':'Listen';$('rTurn').className='turn'+(singing?' sing':'');
+  drawRoll(singing?now-R.sing0:now-R.p0,singing);
+}
+function feedback(e){
+  if(!stream)return;
+  if(e.slide){$('rHint').textContent=R.tr.some(p=>p.m!=null)?'Good. Keep the slide smooth.':'';return}
+  if(R.dev.length<8){$('rHint').textContent='I couldn\'t hear a clear note that time.';return}
+  for(const d of R.dev){const n=S.notes[d.m]||(S.notes[d.m]={n:0,e:0});n.n++;n.e+=Math.min(200,Math.abs(d.c));if(n.n>600){n.n/=2;n.e/=2}}
+  const c=median(R.dev.map(d=>d.c)),spread=median(R.dev.map(d=>Math.abs(d.c-c)));
+  $('rHint').textContent=c<-30?'A little under the note. Think of it slightly higher.':c>30?'A little above the note. Ease off the push.':spread>45?'Centred overall. Now try for steadier notes.':'Right on the notes.';
+}
+function drawRoll(t,singing){
+  const ms=R.notes.map(n=>n.m),lo=Math.min(...ms)-4,hi=Math.max(...ms)+4,{g,w,h,y,L}=surface($('roll'),lo,hi),W=w-L-12,x=t=>L+t/R.dur*W;
+  const e=EX[R.steps[R.i].x];g.fillStyle=g.strokeStyle=css('--guide');let a=0;const bh=Math.max(12,(h-28)/(hi-lo)*.9);
+  if(e.slide){g.lineWidth=bh;g.lineCap=g.lineJoin='round';g.beginPath();R.notes.forEach((n,i)=>{a+=n.d;i?g.lineTo(x(a),y(n.m)):g.moveTo(x(0),y(n.m))});g.stroke()}
+  else for(const n of R.notes){g.beginPath();g.roundRect(x(a)+1,y(n.m)-bh/2,n.d/R.dur*W-3,bh,5);g.fill();a+=n.d}
+  trace(g,R.tr,x,y);
+  if(t>=0&&t<=R.dur){g.strokeStyle=css(singing?'--voice':'--ink');g.lineWidth=2;g.beginPath();g.moveTo(x(t),0);g.lineTo(x(t),h);g.stroke()}
+}
+$('lower').onclick=()=>{R.off-=2;if(!R.paused)round()};
+$('higher').onclick=()=>{R.off+=2;if(!R.paused)round()};
+$('next').onclick=async()=>{if(R.paused)await $('pause').onclick();if(R)step()};
+$('pause').onclick=async()=>{if(R.paused&&!stream){await micOn();if(!R)return}R.paused=!R.paused;$('pause').textContent=R.paused?'Resume':'Pause';if(R.paused){hush();stopRec();$('rTurn').textContent='Paused'}else{R.last=ctx.currentTime;if(R.keys)round()}};
+$('quit').onclick=()=>finish(false);
+$('again').onclick=()=>{$('done').hidden=true;$('setup').hidden=false;renderSetup();showLast()};
+function finish(all){
+  clearInterval(R.timer);hush();const wait=stopRec(),spent=R.spent;R=null;Promise.resolve(wait).then(micOff);$('runner').hidden=true;
+  if(!all&&spent<30){save();$('setup').hidden=false;renderSetup();return}
+  S.days[dayKey()]=(S.days[dayKey()]||0)+Math.round(spent);save();
+  $('doneText').textContent=mmss(spent)+' of singing today\'s exercises. That counts, even if it felt rough.';$('done').hidden=false;
+}
+
+/* private recording */
+let rec=null;
+$('recBtn').onclick=()=>{
+  if(rec)return stopRec();if(!stream)return say('Recording needs the microphone. End practice, allow it, and start again.');
+  if(typeof MediaRecorder==='undefined')return say('This browser can\'t record. Try Chrome or Edge.');
+  const chunks=[],m=new MediaRecorder(stream);m.ondataavailable=e=>chunks.push(e.data);
+  const stopped=new Promise(ok=>{m.onstop=async()=>{
+    try{await recs('readwrite',s=>s.put({id:Date.now(),day:dayKey(),blob:new Blob(chunks,{type:m.mimeType})}));$('recState').textContent='Saved. It will be waiting next time you practise.'}
+    catch(e){$('recState').textContent='The recording could not be saved in this browser.'}ok()}});
+  m.start();rec={m,stopped,to:setTimeout(stopRec,30000)};$('recBtn').textContent='Stop recording';$('recState').textContent='Recording…';
+};
+function stopRec(){if(!rec)return;const r=rec;rec=null;clearTimeout(r.to);if(r.m.state!=='inactive')r.m.stop();$('recBtn').textContent='Record 30 seconds';return r.stopped}
+function recRow(r,del){const d=document.createElement('div');d.className='rec';const t=document.createElement('span'),a=document.createElement('audio');
+  t.textContent=nice(r.day);a.controls=true;a.src=URL.createObjectURL(r.blob);d.append(t,a);
+  if(del){const b=document.createElement('button');b.textContent='Delete';b.onclick=async()=>{await recs('readwrite',s=>s.delete(r.id));URL.revokeObjectURL(a.src);d.remove()};d.append(b)}return d}
+
+/* ---------- range check ---------- */
+let C=null;
+const RC=[
+ {t:'1 of 4: your lowest note',h:'Start on an easy "ah" and slide down slowly. Hold the lowest note that still sounds like singing, for about half a second.'},
+ {t:'2 of 4: your highest note',h:'Now slide up on "oo", staying light. Flipping into head voice is fine. Stop when it feels tight.'},
+ {t:'3 of 4: steady breath',h:'Take a relaxed breath and hold one easy note for as long as it stays comfortable.'},
+ {t:'4 of 4: matching notes',h:'You will hear five notes. After each one, sing it back on "ah" until the next one plays.'}];
+$('toRange').onclick=()=>{show('range');$('rcStart').click()};
+$('rcStart').onclick=async()=>{if(!await micOn())return;C={i:0,res:{}};$('rangeHome').hidden=true;$('rc').hidden=false;rcBegin();C.timer=setInterval(rcTick,33)};
+function rcBegin(){hush();recent=[];const s=RC[C.i];$('rcTitle').textContent=s.t;$('rcHow').textContent=s.h;$('rcBig').textContent='–';$('rcSub').textContent='Listening…';$('rcNext').disabled=true;
+  Object.assign(C,{win:[],val:null,from:null,seen:0,j:-1,errs:[],nextAt:0});
+  if(C.i===3){const m=midOf(C.res);C.targets=[0,4,-3,5,2].map(d=>clamp(m+d,C.res.lo,C.res.hi))}}
+function rcTick(){
+  const now=ctx.currentTime,m=hear();
+  if(C.i<2){C.win.push({t:now,m});C.win=C.win.filter(p=>now-p.t<.45);const v=C.win.filter(p=>p.m!=null).map(p=>p.m);
+    if(m!=null)$('rcSub').textContent='Hearing '+nn(m);
+    if(C.win.length>5&&v.length===C.win.length&&now-C.win[0].t>.35){const c=median(v);
+      if(v.every(p=>Math.abs(p-c)<.8)){const n=Math.round(c);if(C.val==null||(C.i?n>C.val:n<C.val)){C.val=n;$('rcBig').textContent=nn(n);$('rcNext').disabled=false}}}
+  }else if(C.i===2){
+    if(m!=null){if(C.from==null)C.from=now;C.seen=now;const l=now-C.from;if(l>(C.val||0)){C.val=l;$('rcBig').textContent=l.toFixed(1)+' s'}if(l>1)$('rcNext').disabled=false;$('rcSub').textContent='Holding '+nn(m)}
+    else if(C.from!=null&&now-C.seen>.3){C.from=null;$('rcSub').textContent='Longest so far. Go again or save it.'}
+  }else{
+    if(C.j>=5)return;
+    if(now>=C.nextAt){if(C.j>=0&&C.win.length>8)C.errs.push(Math.abs(median(C.win)));C.j++;C.win=[];
+      if(C.j>=5){C.val=C.errs.length>=3?Math.round(median(C.errs)*100):null;
+        $('rcBig').textContent=C.val==null?'–':C.val<=25?'Very close':C.val<=60?'Close':'Needs practice';
+        $('rcSub').textContent=C.val==null?'I didn\'t hear enough clear notes. Try again, a bit closer to the microphone.':'Typically within '+C.val+' cents. 100 cents is one piano key.';$('rcNext').disabled=C.val==null;return}
+      tone([{m:C.targets[C.j],d:1}],now+.05);C.nextAt=now+4;$('rcBig').textContent=nn(C.targets[C.j])}
+    const since=now-(C.nextAt-4);$('rcSub').textContent='Note '+(C.j+1)+' of 5. '+(since<1.2?'Listen.':'Sing it back.');
+    if(since>1.7&&m!=null){const d=m-C.targets[C.j];C.win.push(d-Math.round(d/12)*12)}
+  }
+}
+$('rcRedo').onclick=rcBegin;
+$('rcNext').onclick=()=>{
+  C.res[['lo','hi','hold','acc'][C.i]]=C.val;
+  if(C.i===1&&C.res.hi-C.res.lo<7){$('rcSub').textContent='That is too close to your lowest note ('+nn(C.res.lo)+'). Slide higher, then save.';$('rcNext').disabled=true;C.val=null;return}
+  if(++C.i<4)return rcBegin();const r=C.res;rcEnd();setRange(r);
+};
+function rcEnd(){if(!C)return;clearInterval(C.timer);C=null;hush();micOff();$('rc').hidden=true;$('rangeHome').hidden=false}
+$('rcCancel').onclick=rcEnd;
+function setRange(r){S.range=r;S.history.push({day:dayKey(),...r});save();renderRange()}
+function renderRange(){
+  const r=S.range,box=$('rangeStats');$('rcStart').textContent=r?'Check again':'Start range check';
+  if(!r)box.innerHTML='<p>You haven\'t checked your range yet. Find a quiet room and warm up with a minute of humming first.</p>';
+  else{const it=[['Range',nn(r.lo)+' to '+nn(r.hi)],['Comfortable middle',nn(midOf(r))],['Longest easy note',r.hold?r.hold.toFixed(1)+' s':'Not tested'],['Note matching',r.acc!=null?'±'+r.acc+' cents':'Not tested']];
+    box.innerHTML='<div class="stats">'+it.map(([a,b])=>'<div><div class="soft">'+a+'</div><div class="big">'+b+'</div></div>').join('')+'</div>'}
+  let k='';for(let m=36;m<=88;m++)k+='<i class="'+(NAMES[m%12].length>1?'blk ':'')+(r&&m===midOf(r)?'now':r&&m>=r.lo&&m<=r.hi?'in':'')+'"></i>';$('rangeKeys').innerHTML=k;$('rangeKeys').hidden=!r;
+  $('mLo').value=rangeNow().lo;$('mHi').value=rangeNow().hi;$('zone').value=S.zone.join();
+}
+const opts=(el,v)=>{for(let m=36;m<=88;m++)el.add(new Option(nn(m),m));el.value=v};
+[['mLo',52],['mHi',72],['lpRef',60],['sLo',57],['sHi',74]].forEach(([i,v])=>opts($(i),v));
+$('mSave').onclick=()=>{const lo=+$('mLo').value,hi=+$('mHi').value;if(hi-lo<7)return say('Pick a highest note at least seven semitones above the lowest.');say('');setRange({lo,hi})};
+$('zone').onchange=e=>{S.zone=e.target.value.split(',').map(Number);save()};
+
+/* ---------- live pitch ---------- */
+let L=null;
+$('lpToggle').onclick=async()=>{if(L)return lpStop();if(!await micOn())return;L={pts:[],c:midOf(rangeNow())};$('lpToggle').textContent='Turn off microphone';L.timer=setInterval(lpTick,33)};
+function lpStop(){if(!L)return;clearInterval(L.timer);L=null;micOff();$('lpToggle').textContent='Turn on microphone';$('lpNote').textContent='–';$('lpCents').textContent=''}
+function lpTick(){const now=ctx.currentTime,m=hear();L.pts.push({t:now,m});L.pts=L.pts.filter(p=>now-p.t<8);
+  if(m!=null){L.c+=Math.abs(m-L.c)>7?(m-L.c)*.12:0;const c=Math.round((m-Math.round(m))*100);$('lpNote').textContent=nn(m);$('lpCents').textContent=Math.abs(c)<=10?'in tune':Math.abs(c)+' cents '+(c<0?'flat':'sharp')}
+  drawLive(now)}
+function drawLive(now){const c=L?L.c:midOf(rangeNow()),{g,w,y,L:x0}=surface($('live'),c-10,c+10);if(L)trace(g,L.pts,t=>w-20-(now-t)/8*(w-20-x0),y)}
+$('lpPlay').onclick=async()=>{await audio();hush();tone([{m:+$('lpRef').value,d:1.5}],ctx.currentTime+.03)};
+
+/* ---------- songs ---------- */
+NAMES.forEach((n,i)=>$('sKey').add(new Option(n,i)));
+function fitKey(lo,hi,r){const a=r.lo+1,b=r.hi-2;if(hi-lo>b-a)return{fits:false,s:Math.round((a+b)/2-(lo+hi)/2)};
+  let s=0;if(hi>b)s=b-hi;else if(lo<a)s=a-lo;return{fits:true,s}}
+function renderFit(){const lo=+$('sLo').value,hi=+$('sHi').value,o=$('sOut');if(hi<=lo){o.textContent='The highest note needs to be above the lowest.';return}
+  const f=fitKey(lo,hi,rangeNow()),k=NAMES[((+$('sKey').value+f.s)%12+12)%12],n=Math.abs(f.s),mv=f.s?(f.s<0?'Move it down ':'Move it up ')+n+' semitone'+(n>1?'s':'')+', to the key of '+k+'. It will run from '+nn(lo+f.s)+' to '+nn(hi+f.s)+'.':'';
+  o.textContent=(f.fits?(mv||'The original key already suits you.'):'This melody is wider than your comfortable range. '+(mv||'The original key is the best compromise.'))+(S.range?'':' This uses a default range, so check yours for a real answer.')}
+['sLo','sHi','sKey'].forEach(i=>$(i).onchange=renderFit);
+const aud=$('aud');let A=null,B=null,url;
+$('file').onchange=e=>{const f=e.target.files[0];if(!f)return;if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(f);aud.src=url;$('player').hidden=false;A=B=null;loopText();aud.playbackRate=aud.defaultPlaybackRate=$('speed').value/100};
+aud.onerror=()=>{if(aud.src)say('That file could not be played. Try an MP3, M4A or WAV.')};
+$('speed').oninput=e=>{aud.preservesPitch=true;aud.playbackRate=aud.defaultPlaybackRate=e.target.value/100;$('speedV').textContent=e.target.value+'%'};
+const clock=s=>Math.floor(s/60)+':'+(s%60).toFixed(1).padStart(4,'0');
+function loopText(){$('loopV').textContent=A==null&&B==null?'No loop set':'Loop '+clock(A||0)+' to '+(B==null?'(set an end)':clock(B))}
+$('setA').onclick=()=>{A=aud.currentTime;if(B!=null&&B<=A)B=null;loopText()};
+$('setB').onclick=()=>{if(aud.currentTime>(A||0)+.3)B=aud.currentTime;loopText()};
+$('clr').onclick=()=>{A=B=null;loopText()};
+setInterval(()=>{if(B!=null&&!aud.paused&&aud.currentTime>=B)aud.currentTime=A||0},40);
+
+/* ---------- progress ---------- */
+async function renderProgress(){
+  let n=0,h='';for(let i=27;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);const on=S.days[dayKey(d)];if(on)n++;h+='<i class="'+(on?'on':'')+'"></i>'}
+  $('days').innerHTML=h;$('daysV').textContent=n?'You practised on '+n+' of the last 28 days. Missed days don\'t reset anything.':'Your practice days will fill in here.';
+  $('hist').innerHTML=S.history.length?'<table><tr><th>Date</th><th>Range</th><th>Semitones</th><th>Longest note</th><th>Matching</th></tr>'+[...S.history].reverse().map(r=>'<tr><td>'+nice(r.day)+'</td><td>'+nn(r.lo)+' to '+nn(r.hi)+'</td><td>'+(r.hi-r.lo)+'</td><td>'+(r.hold?r.hold.toFixed(1)+' s':'–')+'</td><td>'+(r.acc!=null?'±'+r.acc+' cents':'–')+'</td></tr>').join('')+'</table>':'<p class="soft">No range checks yet.</p>';
+  const w=weakNote();$('weak').textContent=w!=null?nn(w)+' has been the hardest note to land lately. Your practice now includes an exercise around it, unless you say your voice is rusty.':'Nothing stands out yet. After a few practices, notes you often miss will show up here and in your plan.';
+  let l=[];try{l=await recs('readonly',s=>s.getAll())||[]}catch(e){}$('recs').replaceChildren(...l.reverse().map(r=>recRow(r,true)));if(!l.length)$('recs').textContent='No recordings yet.';
+}
+$('wipe').onclick=async()=>{if(!confirm('Delete your range, practice history and recordings from this browser?'))return;localStorage.removeItem(KEY);try{await recs('readwrite',s=>s.clear())}catch(e){}location.reload()};
+
+/* ---------- navigation ---------- */
+function show(t){
+  if(R&&t!=='practice'&&!R.paused)$('pause').click();
+  if(t!=='range')rcEnd();if(t!=='pitch')lpStop();if(t!=='songs')aud.pause();say('');
+  document.querySelectorAll('main>section').forEach(s=>s.hidden=s.id!==t);
+  document.querySelectorAll('nav button').forEach(b=>b.dataset.tab===t?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
+  if(t==='practice'&&!R){renderSetup();showLast()}if(t==='range')renderRange();if(t==='pitch')drawLive(0);if(t==='songs')renderFit();if(t==='progress')renderProgress();
+}
+document.querySelector('nav').onclick=e=>{const b=e.target.closest('button');if(b)show(b.dataset.tab)};
+show('practice');
+</script>
+</body>
+</html>
