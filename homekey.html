@@ -54,8 +54,8 @@ canvas{display:block;margin-bottom:12px;width:100%;height:300px;border-radius:10
 .scroll{overflow-x:auto}table{border-collapse:collapse;width:100%}
 th,td{text-align:left;padding:8px 14px 8px 0;border-top:1px solid var(--line);white-space:nowrap}
 .rec{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
-audio{max-width:100%}input[type=range]{accent-color:var(--act);width:min(260px,100%)}
-#msg{background:var(--wash);border-left:4px solid var(--voice);padding:12px 16px;border-radius:6px;margin-bottom:18px}
+audio{max-width:100%}.file{position:relative;border:1px solid var(--line);border-radius:8px;padding:9px 15px;min-height:42px;background:var(--panel);cursor:pointer}.file:hover{border-color:var(--act)}.file:focus-within{outline:3px solid var(--guide);outline-offset:2px}.file input{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}.file:has(:disabled){opacity:.45}.mixer label{display:grid;grid-template-columns:7em minmax(0,260px) auto;margin-top:8px}input[type=range]{accent-color:var(--act);width:min(260px,100%)}
+#msg{position:sticky;top:10px;z-index:5;box-shadow:0 4px 16px rgb(0 0 0 / .18);background:var(--wash);border-left:4px solid var(--voice);padding:12px 16px;border-radius:6px;margin-bottom:18px}
 </style>
 </head>
 <body>
@@ -154,26 +154,47 @@ audio{max-width:100%}input[type=range]{accent-color:var(--act);width:min(260px,1
     <p id="sOut" style="margin:16px 0 0;font-weight:600" aria-live="polite"></p>
   </div>
   <div class="panel">
-    <h2>Open a song to practise</h2>
-    <p class="soft">Open a song file from your computer. Slow it down without changing the pitch, or loop a hard part.</p>
-    <input type="file" id="file" accept="audio/*" aria-label="Song file">
+    <h2>Your songs</h2>
+    <p class="soft">Add a song file from your computer. Homekey keeps a copy in this browser so it's here next time.</p>
+    <label class="file">Add a song<input type="file" id="file" accept="audio/*"></label>
+    <div id="songList" style="margin-top:14px"></div>
     <div id="player" hidden>
-      <audio id="aud" controls style="width:100%;margin-top:14px"></audio>
+      <h2 id="songName" style="margin-top:22px"></h2>
+      <audio id="aud" controls style="width:100%"></audio>
+      <div class="row"><span>Listen to</span><button id="srcSong" aria-pressed="true">Full song</button><button id="srcInst" aria-pressed="false" disabled>Music only</button></div>
       <div class="row"><label>Speed <input type="range" id="speed" min="50" max="100" step="5" value="100"></label><span id="speedV">100%</span></div>
       <div class="row"><button id="setA">Set loop start</button><button id="setB">Set loop end</button><button id="clr">Clear loop</button><span class="soft" id="loopV">No loop set</span></div>
+      <h3 style="margin-top:22px">Music without the singer</h3>
+      <p class="soft" id="instState" aria-live="polite"></p>
+      <div class="row"><button id="instMake">Make it from this song</button><label class="file">Add a karaoke file<input type="file" id="instFile" accept="audio/*"></label><button id="instSame">This song has no singer</button></div>
     </div>
   </div>
   <div class="panel" id="takeBox" hidden>
-    <h2>Record yourself and get feedback</h2>
-    <p>Wear headphones, so the microphone hears you and not the song. Homekey plays the song while you sing, then compares your notes with the original singer's.</p>
-    <p class="soft">Use a version with vocals. Recording starts where the song is now, or covers your loop if you set one. One verse or chorus at a time works best.</p>
+    <h2>Record yourself</h2>
+    <p>Wear headphones, so the microphone hears you and not the song. Homekey plays what you chose under "Listen to" while you sing. Afterwards you can hear your voice over the music and get feedback on your notes.</p>
+    <p class="soft">Recording starts where the song is now, or covers your loop if you set one. Sing the whole song, or one part at a time for closer feedback.</p>
     <div class="row"><button class="go" id="tkBtn">Record myself singing</button><span id="tkState" class="soft" aria-live="polite"></span></div>
-    <div id="tkOut" style="margin-top:20px" hidden>
-      <div id="tkText"></div>
-      <div id="tkGraph"><canvas id="tkRoll" role="img" aria-label="The song's notes with your singing drawn over them"></canvas><p class="soft" id="tkCap"></p></div>
-      <div id="tkSpots"></div>
-      <p class="soft" style="margin-top:14px">Homekey estimates the melody from the full song, so it can mishear a backing singer or an instrument. If a spot looks wrong, trust your ears.</p>
+  </div>
+  <div class="panel" id="mixBox" hidden>
+    <h2>Your version</h2>
+    <p id="mixNote"></p>
+    <button class="go" id="mixMake">Make the music from this song</button>
+    <div id="mixCtl">
+      <div class="row"><button class="go" id="mixPlay">Play my version</button><button id="mixSave">Download it</button><span class="soft" id="mixAt" aria-live="off"></span></div>
+      <div class="mixer" style="margin-top:14px">
+        <label>My voice <input type="range" id="mVoice" min="0" max="200" step="5" value="100"><span id="mVoiceV"></span></label>
+        <label>Music <input type="range" id="mMusic" min="0" max="150" step="5" value="100"><span id="mMusicV"></span></label>
+        <label>Echo <input type="range" id="mEcho" min="0" max="100" step="5" value="20"><span id="mEchoV"></span></label>
+        <label>Voice timing <input type="range" id="mTime" min="-400" max="400" step="10" value="0"><span id="mTimeV"></span></label>
+      </div>
     </div>
+  </div>
+  <div class="panel" id="tkOut" hidden>
+    <h2>Feedback</h2>
+    <div id="tkText"></div>
+    <div id="tkGraph"><canvas id="tkRoll" role="img" aria-label="The song's notes with your singing drawn over them"></canvas><p class="soft" id="tkCap"></p></div>
+    <div id="tkSpots"></div>
+    <p class="soft" style="margin-top:14px">Homekey estimates the melody from the full song, so it can mishear a backing singer or an instrument. If a spot looks wrong, trust your ears.</p>
   </div>
 </section>
 
@@ -211,9 +232,9 @@ const rangeNow=()=>S.range||{lo:52,hi:72};
 const midOf=r=>Math.round(r.lo+(r.hi-r.lo)*.42);
 
 /* recordings live in IndexedDB */
-function db(){return new Promise((ok,no)=>{const q=indexedDB.open('homekey',1);
-  q.onupgradeneeded=()=>q.result.createObjectStore('recs',{keyPath:'id'});q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)})}
-async function recs(mode,fn){const d=await db();return new Promise((ok,no)=>{const t=d.transaction('recs',mode),r=fn(t.objectStore('recs'));
+function db(){return new Promise((ok,no)=>{const q=indexedDB.open('homekey',2);
+  q.onupgradeneeded=()=>{for(const n of ['recs','songs'])if(!q.result.objectStoreNames.contains(n))q.result.createObjectStore(n,{keyPath:'id'})};q.onblocked=()=>say('Close your other Homekey tabs, then refresh this page.');q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)})}
+async function recs(mode,fn,store='recs'){const d=await db();return new Promise((ok,no)=>{const t=d.transaction(store,mode),r=fn(t.objectStore(store));t.onabort=()=>{d.close();no(t.error)};
   t.oncomplete=()=>{d.close();ok(r&&r.result)};t.onerror=()=>{d.close();no(t.error)}})}
 
 /* ---------- audio ---------- */
@@ -481,8 +502,7 @@ function renderFit(){const lo=+$('sLo').value,hi=+$('sHi').value,o=$('sOut');if(
   const f=fitKey(lo,hi,rangeNow()),k=NAMES[((+$('sKey').value+f.s)%12+12)%12],n=Math.abs(f.s),mv=f.s?(f.s<0?'Move it down ':'Move it up ')+n+' semitone'+(n>1?'s':'')+', to the key of '+k+'. It will run from '+nn(lo+f.s)+' to '+nn(hi+f.s)+'.':'';
   o.textContent=(f.fits?(mv||'The original key already suits you.'):'This melody is wider than your comfortable range. '+(mv||'The original key is the best compromise.'))+(S.range?'':' This uses a default range, so check yours for a real answer.')}
 ['sLo','sHi','sKey'].forEach(i=>$(i).onchange=renderFit);
-const aud=$('aud');let A=null,B=null,url;
-$('file').onchange=e=>{const f=e.target.files[0];if(!f)return;hushMine();stopAt=null;songFile=f;songAudio=null;last=null;$('takeBox').hidden=false;$('tkOut').hidden=true;tk('');say('');if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(f);aud.src=url;$('player').hidden=false;A=B=null;loopText();aud.playbackRate=aud.defaultPlaybackRate=$('speed').value/100};
+const aud=$('aud');let A=null,B=null;
 aud.onerror=()=>{if(aud.src)say('That file could not be played. Try an MP3, M4A or WAV.')};
 $('speed').oninput=e=>{aud.preservesPitch=true;aud.playbackRate=aud.defaultPlaybackRate=e.target.value/100;$('speedV').textContent=e.target.value+'%'};
 const clock=s=>Math.floor(s/60)+':'+(s%60).toFixed(1).padStart(4,'0');
@@ -584,21 +604,21 @@ function takeAdvice(r){ // plain-language summary of the comparison
 /* recording a take */
 let T=null,last=null,songFile=null,songAudio=null,mine=null,stopAt=null;
 const tk=t=>$('tkState').textContent=t;
-function tkBusy(b){for(const i of ['file','speed','setA','setB','clr'])$(i).disabled=b}
+function tkBusy(b){for(const i of ['file','speed','setA','setB','clr','srcSong','instMake','instFile','instSame'])$(i).disabled=b;$('srcInst').disabled=b||!inst||inst.kind==='same';$('songList').querySelectorAll('button').forEach(x=>x.disabled=b);if(!b)listSongs()}
 $('tkBtn').onclick=async()=>{
   if(T)return tkStop();
   if(typeof MediaRecorder==='undefined')return say('This browser can\'t record. Try Chrome or Edge.');
   $('tkBtn').disabled=true;hushMine();stopAt=null;aud.pause();const me=T={marks:[],chunks:[]};
   try{
     if(!await micOn()||T!==me){if(T===me)T=null;return}
-    const a=B!=null?A||0:A!=null?A:aud.ended||aud.duration-aud.currentTime<3?0:aud.currentTime,b=B!=null?B:Math.min(aud.duration,a+300);
-    if(b-a<3){T=null;micOff();return say('That section is too short to compare. Make the loop at least three seconds long.')}
+    T.heard=hearing;T.rate=aud.playbackRate;mixStop();const a=B!=null?A||0:A!=null?A:aud.ended||aud.duration-aud.currentTime<3?0:aud.currentTime,b=B!=null?B:Math.min(aud.duration,a+600);
+    if(!(b-a>=3)){T=null;micOff();return say('That section is too short to compare. Make the loop at least three seconds long.')}
     Object.assign(T,{a,b});tkBusy(true);
     if(Math.abs(aud.currentTime-a)>.01)await new Promise(r=>{aud.addEventListener('seeked',r,{once:true});aud.currentTime=a});
     const m=T.m=new MediaRecorder(stream);m.ondataavailable=e=>me.chunks.push(e.data);
     await new Promise(r=>{m.onstart=r;m.start()});T.t0=performance.now();await aud.play();
     if(T!==me)return;
-    $('tkBtn').textContent='Stop and get feedback';$('tkOut').hidden=true;T.timer=setInterval(tkTick,40);
+    $('tkBtn').textContent='Stop recording';$('tkOut').hidden=$('mixBox').hidden=true;take=last=null;T.timer=setInterval(tkTick,40);
   }catch(e){if(T===me){tkEnd();say('The recording could not start. Try again, and check that the song plays.')}}
   finally{$('tkBtn').disabled=false}
 };
@@ -611,15 +631,15 @@ async function tkStop(){
   const file=songFile,got=await tkEnd();if(!got||got.t.marks.length<5)return;$('tkBtn').disabled=true;tkBusy(true);
   try{
     try{await recs('readwrite',s=>s.put({id:Date.now(),day:dayKey(),song:file.name.replace(/\.[^.]+$/,''),blob:got.blob}))}catch(e){}
-    tk('Listening to your take…');const {t}=got,end=t.marks[t.marks.length-1].s;
-    const buf=await ctx.decodeAudioData(await got.blob.arrayBuffer()),x=(await resample(buf,0,buf.duration,1)).getChannelData(0);
-    const mineP=await takePitch(x);
-    if(!songAudio||songAudio.file!==file)songAudio={file,buf:await ctx.decodeAudioData(await file.arrayBuffer())};
-    const seg=await resample(songAudio.buf,t.a,Math.min(end,songAudio.buf.duration),2);
+    tk('Getting your recording ready…');const {t}=got,end=t.marks[t.marks.length-1].s,buf=await ctx.decodeAudioData(await got.blob.arrayBuffer());
+    take={a:t.a,end,buf,off:median(t.marks.map(m=>m.r-m.s)),lag:0,rate:t.rate,heard:t.heard};
+    if(inst&&inst.kind==='same'){tk('');mixShow();return}
+    tk('Listening to your take…');const mineP=await takePitch((await resample(buf,0,buf.duration,1)).getChannelData(0)),song=await songBuffer();
+    const seg=await resample(song,t.a,Math.min(end,song.duration),2);
     const ref=await songMelody(seg.getChannelData(0),seg.getChannelData(1),p=>tk('Finding the melody in the song, '+Math.round(p*100)+'%'));
     const usr=ref.map((_,i)=>{const r=takeTime(t.marks,t.a+i*DT);return r==null?null:mineP[Math.round(r/DT)]??null});
-    last={a:t.a,marks:t.marks,buf,ref,usr,r:compareTake(ref,usr)};tk('');tkShow();
-  }catch(e){tk('');say('Homekey couldn\'t compare that take. Your recording is saved in Progress. The song file may be a type this browser can play but not analyse, so try an MP3 or WAV.')}
+    last={a:t.a,marks:t.marks,buf,ref,usr,r:compareTake(ref,usr)};if(last.r.ok&&!last.r.bleed)take.lag=last.r.lag*DT;tk('');mixShow();tkShow();
+  }catch(e){tk('');if(take)mixShow();say('Homekey couldn\'t compare that take. Your recording is saved in Progress. The song file may be a type this browser can play but not analyse, so try an MP3 or WAV.')}
   finally{$('tkBtn').disabled=false;tkBusy(false)}
 }
 async function resample(b,from,to,ch){const o=new OfflineAudioContext(ch,Math.max(1,Math.ceil((to-from)*SR)),SR),s=o.createBufferSource();s.buffer=b;s.connect(o.destination);s.start(0,from,to-from);return o.startRendering()}
@@ -627,7 +647,7 @@ function takeTime(m,s){let lo=0,hi=m.length-1;if(s<m[0].s||s>m[hi].s)return null
 
 /* showing the feedback */
 function hushMine(){if(mine){try{mine.stop()}catch(e){}mine=null}}
-function playSpot(p,who){hushMine();stopAt=null;aud.pause();const a=last.a+Math.max(0,p.i*DT-.4),b=last.a+p.j*DT+.4;
+function playSpot(p,who){if(T)return;hushMine();mixStop();stopAt=null;aud.pause();const a=last.a+Math.max(0,p.i*DT-.4),b=last.a+p.j*DT+.4;
   if(who==='song'){aud.currentTime=a;stopAt=b;aud.play();return}
   const m=last.marks,end=m[m.length-1].s,lag=last.r.lag*DT,x=takeTime(m,clamp(a+lag,m[0].s,end)),y=takeTime(m,clamp(b+lag,m[0].s,end));
   mine=ctx.createBufferSource();mine.buffer=last.buf;mine.connect(ctx.destination);ctx.resume();mine.start(0,x,Math.max(.2,y-x))}
@@ -641,7 +661,7 @@ const spotText=p=>{const e=Math.abs(p.dev);return p.err>120&&e<p.err*.6?'several
 function spotRow(p,text,loop){const d=document.createElement('div');d.className='rec';const s=document.createElement('span');s.style.flex='1 1 260px';s.textContent=span(p)+': '+text;d.append(s);
   const add=(t,f)=>{const b=document.createElement('button');b.textContent=t;b.onclick=f;d.append(b)};
   add('Show',()=>drawSpot(p));add('Play song',()=>{drawSpot(p);playSpot(p,'song')});add('Play mine',()=>{drawSpot(p);playSpot(p,'mine')});
-  if(loop)add('Loop it',()=>{const mid=(p.i+p.j)/2*DT,half=Math.max(1.6,(p.j-p.i)*DT/2+.5);hushMine();stopAt=null;A=Math.max(0,last.a+mid-half);B=Math.min(aud.duration,last.a+mid+half);loopText();aud.currentTime=A;aud.play()});
+  if(loop)add('Loop it',()=>{mixStop();const mid=(p.i+p.j)/2*DT,half=Math.max(1.6,(p.j-p.i)*DT/2+.5);hushMine();stopAt=null;A=Math.max(0,last.a+mid-half);B=Math.min(aud.duration,last.a+mid+half);loopText();aud.currentTime=A;aud.play()});
   return d}
 function tkShow(){
   const {r}=last,o=$('tkText');$('tkOut').hidden=false;o.replaceChildren();$('tkSpots').replaceChildren();$('tkGraph').hidden=true;
@@ -659,6 +679,118 @@ function tkShow(){
   const f=v.spots[0]||v.win||r.phrases[0];$('tkGraph').hidden=false;drawSpot(f);
 }
 
+/* ---------- music without the singer ---------- */
+// Lead vocals usually sit in the exact centre of a stereo mix. Turn down whatever is identical
+// in both speakers, but keep the lowest sounds, because bass and kick drum live there too.
+async function removeCentre(L,R,sr,onStep){
+  const N=4096,H=N/4,n=L.length,oL=new Float32Array(n),oR=new Float32Array(n),win=new Float64Array(N).map((_,i)=>Math.sqrt(.5-.5*Math.cos(2*Math.PI*i/N)));
+  const re=new Float64Array(N),im=new Float64Array(N),g=new Float64Array(N/2+1),lo=130/sr*N,hi=190/sr*N;let c=0;
+  for(let o=-N+H;o<n;o+=H){
+    for(let i=0;i<N;i++){const j=o+i,w=j>=0&&j<n?win[i]:0;re[i]=w?L[j]*w:0;im[i]=w?R[j]*w:0}
+    fft(re,im);
+    for(let k=0;k<=N/2;k++){const q=(N-k)%N,lr=(re[k]+re[q])/2,li=(im[k]-im[q])/2,rr=(im[k]+im[q])/2,ri=(re[q]-re[k])/2,a=Math.hypot(lr,li)+Math.hypot(rr,ri),d=a?Math.hypot(lr-rr,li-ri)/a:1;
+      const m=clamp((d-removeCentre.from)/removeCentre.width,removeCentre.floor,1),keep=clamp((hi-k)/(hi-lo),0,1);g[k]=keep+(1-keep)*m}
+    let p=g[0];for(let k=1;k<N/2;k++){const v=(p+2*g[k]+g[k+1])/4;p=g[k];const q=N-k;re[k]*=v;im[k]*=v;re[q]*=v;im[q]*=v}
+    for(let i=0;i<N;i++)im[i]=-im[i];fft(re,im); // inverse by conjugation
+    for(let i=0;i<N;i++){const j=o+i;if(j>=0&&j<n){const w=win[i]/(2*N);oL[j]+=re[i]*w;oR[j]-=im[i]*w}}
+    if(++c%120===0){onStep&&onStep(clamp(o/n,0,1));await pause()}
+  }
+  let a=0,b=0;for(let i=0;i<n;i+=7){a+=(L[i]-R[i])**2;b+=L[i]**2+R[i]**2}
+  return {L:oL,R:oR,wide:b?a/b:0}; // wide near 0 means a mono file, where this cannot work
+}
+removeCentre.from=.3;removeCentre.width=.4;removeCentre.floor=.03;
+
+// Where does b sit against a? Compares bursts of loudness first, then the waveforms. 16 kHz mono in.
+async function lineUp(a,b){
+  const hop=160,flux=x=>{const n=Math.floor(x.length/hop),e=new Float32Array(n);let p=0;for(let f=0;f<n;f++){let s=0;for(let i=f*hop+1;i<(f+1)*hop;i++)s+=(x[i]-x[i-1])**2;const v=Math.log(s+1e-4);e[f]=f?Math.max(0,v-p):0;p=v}
+    const m=e.reduce((q,v)=>q+v,0)/(n||1);return e.map(v=>v-m)};
+  const A=flux(a),B=flux(b),M=2000,sc=[];let best=0;
+  for(let l=-M;l<=M;l++){let s=0,c=0;for(let i=Math.max(0,-l);i<A.length&&i+l<B.length;i++){s+=A[i]*B[i+l];c++}sc.push(c>300?s/Math.sqrt(c):0);if(sc[l+M]>sc[best])best=l+M;if(l%200===0)await pause()}
+  const mean=sc.reduce((p,v)=>p+v,0)/sc.length,sd=Math.sqrt(sc.reduce((p,v)=>p+(v-mean)**2,0)/sc.length)||1,score=(sc[best]-mean)/sd;
+  let off=(best-M)*hop;const mid=Math.floor(Math.max(0,Math.min(a.length,b.length-off)-80000)/2)+Math.max(0,-off);let top=0,fine=0;
+  for(let d=-320;d<=320;d++){let s=0,p=1e-9,q=1e-9;for(let i=mid;i<mid+80000&&i<a.length&&i+off+d<b.length;i+=2){const u=a[i],v=b[i+off+d]||0;s+=u*v;p+=u*u;q+=v*v}const r=Math.abs(s)/Math.sqrt(p*q);if(r>top){top=r;fine=d}if(d%80===0)await pause()}
+  if(top>.25)off+=fine;let next=0;sc.forEach((v,i)=>{if(Math.abs(i-best)>5)next=Math.max(next,v)});const lead=next>0?sc[best]/next:9;
+  return {off:off/SR,score,lead,sure:score>12&&lead>1.5};
+}
+function wav(buf){const n=buf.length,L=buf.getChannelData(0),R=buf.getChannelData(buf.numberOfChannels>1?1:0),h=new DataView(new ArrayBuffer(44)),d=new Int16Array(n*2),st=(o,s)=>[...s].forEach((c,i)=>h.setUint8(o+i,c.charCodeAt(0)));
+  let pk=1;for(let i=0;i<n;i++)pk=Math.max(pk,Math.abs(L[i]),Math.abs(R[i]));const k=32000/pk;for(let i=0;i<n;i++){d[2*i]=L[i]*k;d[2*i+1]=R[i]*k}
+  st(0,'RIFF');h.setUint32(4,36+n*4,true);st(8,'WAVEfmt ');h.setUint32(16,16,true);h.setUint16(20,1,true);h.setUint16(22,2,true);h.setUint32(24,buf.sampleRate,true);h.setUint32(28,buf.sampleRate*4,true);h.setUint16(32,4,true);h.setUint16(34,16,true);st(36,'data');h.setUint32(40,n*4,true);
+  return new Blob([h,d],{type:'audio/wav'})}
+
+/* saved songs and switching between the full song and the music */
+let songRec=null,inst=null,songUrl=null,hearing='song',openId=0;
+const bare=n=>n.replace(/\.[^.]+$/,''),ist=t=>$('instState').textContent=t,decode=async f=>{ctx=ctx||new AudioContext();return ctx.decodeAudioData(await f.arrayBuffer())};
+async function songBuffer(){const f=songFile;if(!songAudio||songAudio.file!==f)songAudio={file:f,buf:await decode(f)};return songAudio.buf}
+async function listSongs(){let l=[];try{l=await recs('readonly',s=>s.getAll(),'songs')||[]}catch(e){}
+  $('songList').replaceChildren(...l.map(r=>{const d=document.createElement('div');d.className='rec';const s=document.createElement('span');s.style.flex='1 1 220px';s.textContent=bare(r.name);
+    const o=document.createElement('button');o.textContent=songRec&&songRec.id===r.id?'Open now':'Open';o.disabled=T!=null||!!(songRec&&songRec.id===r.id);o.onclick=()=>openSong(r);
+    const x=document.createElement('button');x.textContent='Remove';x.onclick=async()=>{if(!confirm('Remove "'+bare(r.name)+'" from Homekey? The file on your computer stays where it is.'))return;await recs('readwrite',s=>s.delete(r.id),'songs');if(songRec&&songRec.id===r.id)songRec=null;listSongs()};d.append(s,o,x);return d}))}
+$('file').onchange=async e=>{const f=e.target.files[0];if(!f)return;let r={id:Date.now(),name:f.name,size:f.size,file:f};
+  try{const old=(await recs('readonly',s=>s.getAll(),'songs')).find(o=>o.name===f.name&&o.size===f.size);if(old)r=old;else await recs('readwrite',s=>s.put(r),'songs')}
+  catch(err){say('There wasn\'t room to save this song in your browser. You can still use it now.')}
+  e.target.value='';openSong(r)};
+async function saveSong(){try{await recs('readwrite',s=>s.put(songRec),'songs')}catch(e){say('There wasn\'t room to save that in your browser. You can still use it now.')}}
+function openSong(r){
+  openId++;hushMine();mixStop();stopAt=null;songRec=r;songFile=r.file;songAudio=null;last=null;take=null;dropInst();say('');tk('');
+  if(songUrl)URL.revokeObjectURL(songUrl);songUrl=URL.createObjectURL(r.file);hearing='song';aud.src=songUrl;aud.playbackRate=aud.defaultPlaybackRate=$('speed').value/100;
+  $('songName').textContent=bare(r.name);$('player').hidden=$('takeBox').hidden=false;$('tkOut').hidden=$('mixBox').hidden=true;A=B=null;loopText();instText();listSongs();
+  if(r.inst)useFile(r.inst);else if(r.same)useSame();
+}
+function dropInst(){if(inst&&inst.url)URL.revokeObjectURL(inst.url);inst=null}
+function instText(){$('srcInst').disabled=!inst||inst.kind==='same';$('srcSong').setAttribute('aria-pressed',hearing==='song');$('srcInst').setAttribute('aria-pressed',hearing==='inst');
+  ist(!inst?'You need this to mix your voice with the music.':inst.kind==='same'?'Using this song as the music, because it has no singer.':inst.kind==='file'?'Using '+inst.name+(inst.sure?', lined up with the song.':'. I couldn\'t line it up with the song, so choose "Music only" before you record.'):'Made from this song. You may still hear a faint singer, and some drums may sound thinner.')}
+function listenTo(which){ // swap what the player plays, keeping the place
+  if(which===hearing||T||(which==='inst'&&(!inst||!inst.url)))return;stopAt=null;const t=aud.currentTime;hearing=which;$('tkBtn').disabled=true;
+  aud.addEventListener('loadedmetadata',()=>{aud.currentTime=Math.min(t,aud.duration);$('tkBtn').disabled=false},{once:true});aud.src=which==='inst'?inst.url:songUrl;aud.playbackRate=aud.defaultPlaybackRate=$('speed').value/100;instText()}
+$('srcSong').onclick=()=>listenTo('song');$('srcInst').onclick=()=>listenTo('inst');
+async function instJob(fn){const id=openId;for(const b of ['instMake','instFile','instSame','tkBtn'])$(b).disabled=true;say('');
+  try{const r=await fn();if(id!==openId)return;if(hearing==='inst')listenTo('song');if(r){dropInst();inst=r}instText();mixShow()}
+  catch(e){if(id===openId){instText();say('That didn\'t work. The file may be a type this browser can\'t read, so try an MP3 or WAV.')}}
+  finally{for(const b of ['instMake','instFile','instSame'])$(b).disabled=false;$('tkBtn').disabled=false}}
+const stereo=(L,R,sr)=>{const b=new AudioBuffer({length:L.length,numberOfChannels:2,sampleRate:sr});b.copyToChannel(L,0);b.copyToChannel(R,1);return b};
+$('instMake').onclick=()=>instJob(async()=>{ist('Taking the singer out…');const b=await songBuffer(),L=b.getChannelData(0),R=b.getChannelData(b.numberOfChannels>1?1:0);
+  const o=await removeCentre(L,R,b.sampleRate,p=>ist('Taking the singer out, '+Math.round(p*100)+'%'));
+  if(o.wide<.004){setTimeout(()=>say('This song is mono, so Homekey can\'t separate the singer. Add a karaoke or instrumental file instead.'));return null}
+  songRec.same=false;delete songRec.inst;saveSong();const buf=stereo(o.L,o.R,b.sampleRate);return{kind:'made',buf,url:URL.createObjectURL(wav(buf))}});
+function useFile(f){return instJob(async()=>{ist('Lining up the music with the song…');const s=await songBuffer(),b=await decode(f);
+  const m=async x=>(await resample(x,0,x.duration,1)).getChannelData(0),u=await lineUp(await m(s),await m(b)),off=Math.round((u.sure?u.off:0)*b.sampleRate),n=s.length,ch=[0,1].map(c=>{const src=b.getChannelData(Math.min(c,b.numberOfChannels-1)),o=new Float32Array(n);for(let i=Math.max(0,-off);i<n&&i+off<src.length;i++)o[i]=src[i+off];return o});
+  const buf=stereo(ch[0],ch[1],b.sampleRate);return{kind:'file',name:bare(f.name),sure:u.sure,off:u.off,buf,url:URL.createObjectURL(wav(buf))}})}
+$('instFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;songRec.inst=f;songRec.same=false;await useFile(f);if(inst&&inst.kind==='file')saveSong();else delete songRec.inst};
+function useSame(){return instJob(async()=>({kind:'same',buf:await songBuffer()}))}
+$('instSame').onclick=()=>{songRec.same=true;delete songRec.inst;saveSong();useSame()};
+
+/* mixing your voice with the music */
+let take=null,mixing=null;
+const MIX=[['mVoice','voice',1],['mMusic','music',1],['mEcho','echo',.25],['mTime','late',0]];
+const level=(b,from,to)=>{const x=b.getChannelData(0),w=Math.floor(b.sampleRate*.05),v=[];for(let i=Math.max(0,Math.floor(from*b.sampleRate));i+w<=Math.min(x.length,to*b.sampleRate);i+=w){let s=0;for(let j=i;j<i+w;j++)s+=x[j]*x[j];v.push(s/w)}v.sort((p,q)=>q-p);const h=v.slice(0,Math.max(1,v.length>>1));return Math.sqrt(h.reduce((p,q)=>p+q,0)/h.length)||1e-4};
+const mixSet=()=>({voice:$('mVoice').value/100,music:$('mMusic').value/100,echo:$('mEcho').value/100,late:$('mTime').value/1000});
+function mixGraph(c,delay){ // the same graph plays live and renders the download
+  const o=mixSet(),n={},len=take.end-take.a,t0=c.currentTime+delay,k=clamp(level(inst.buf,take.a,take.end)*1.1/level(take.buf,0,take.buf.duration),.1,20);
+  const out=c.createDynamicsCompressor();out.threshold.value=-5;out.ratio.value=12;out.attack.value=.003;out.release.value=.2;out.connect(c.destination);
+  n.m=c.createBufferSource();n.m.buffer=inst.buf;n.music=c.createGain();n.m.connect(n.music).connect(out);
+  n.v=c.createBufferSource();n.v.buffer=take.buf;const lift=c.createGain(),hp=c.createBiquadFilter(),sq=c.createDynamicsCompressor();lift.gain.value=k;hp.type='highpass';hp.frequency.value=90;sq.threshold.value=-22;sq.ratio.value=3;
+  n.voice=c.createGain();n.v.connect(hp).connect(lift).connect(sq).connect(n.voice).connect(out);
+  const sr=c.sampleRate,ir=c.createBuffer(2,sr*1.8,sr);for(let q=0;q<2;q++){const d=ir.getChannelData(q);for(let i=Math.floor(sr*.02);i<d.length;i++)d[i]=(Math.random()*2-1)*Math.exp(-i/sr*3.8)}
+  const cv=c.createConvolver();cv.buffer=ir;n.echo=c.createGain();n.voice.connect(cv).connect(n.echo).connect(out);
+  n.music.gain.value=o.music*.8;n.voice.gain.value=o.voice*.8;n.echo.gain.value=o.echo;
+  const x=take.a+take.off+take.lag-o.late,w=Math.max(0,-x);n.m.start(t0,take.a,len);if(w<len)n.v.start(t0+w,Math.max(0,x),len-w);n.t0=t0;n.len=len;return n}
+function mixStop(){if(!mixing)return;const n=mixing;mixing=null;clearInterval(n.timer);for(const s of [n.m,n.v])try{s.stop()}catch(e){}n.music.disconnect();setTimeout(()=>n.echo.disconnect(),300);$('mixPlay').textContent='Play my version';$('mixAt').textContent=''}
+async function mixStart(){if(T||!take||!inst)return;mixStop();hushMine();stopAt=null;aud.pause();await audio();const n=mixing=mixGraph(ctx,.08);$('mixPlay').textContent='Stop';
+  n.timer=setInterval(()=>{const t=ctx.currentTime-n.t0;if(t>n.len)return mixStop();$('mixAt').textContent=secs(Math.max(0,t))+' of '+secs(n.len)},100)}
+$('mixPlay').onclick=()=>mixing?mixStop():mixStart();
+function mixLabels(){const o=mixSet();$('mVoiceV').textContent=$('mVoice').value+'%';$('mMusicV').textContent=$('mMusic').value+'%';$('mEchoV').textContent=$('mEcho').value+'%';const l=Math.round(o.late*1000);$('mTimeV').textContent=l?Math.abs(l)+' ms '+(l>0?'later':'earlier'):'As sung'}
+['mVoice','mMusic','mEcho'].forEach(i=>$(i).oninput=()=>{mixLabels();if(mixing){const o=mixSet();mixing.music.gain.value=o.music*.8;mixing.voice.gain.value=o.voice*.8;mixing.echo.gain.value=o.echo}});
+$('mTime').oninput=mixLabels;$('mTime').onchange=()=>{mixLabels();if(mixing)mixStart()};
+async function mixRender(){const sr=inst.buf.sampleRate,c=new OfflineAudioContext(2,Math.ceil((take.end-take.a+1.5)*sr),sr);mixGraph(c,0);return c.startRendering()}
+$('mixSave').onclick=async()=>{$('mixSave').disabled=true;$('mixAt').textContent='Making your file…';
+  try{const a=document.createElement('a'),u=URL.createObjectURL(wav(await mixRender()));a.href=u;a.download=bare(songRec.name)+' - my version.wav';a.click();setTimeout(()=>URL.revokeObjectURL(u),60000);$('mixAt').textContent='Saved to your downloads.'}
+  catch(e){$('mixAt').textContent='';say('The file couldn\'t be made. Try a shorter section.')}finally{$('mixSave').disabled=false}};
+function mixShow(){
+  if(!take)return;$('mixBox').hidden=false;mixStop();const slow=take.rate<1,ok=inst&&!slow;$('mixCtl').hidden=!ok;$('mixMake').hidden=!!inst||slow;
+  $('mixNote').textContent=slow?'You recorded this at '+Math.round(take.rate*100)+'% speed, so it won\'t fit the music. Set the speed to 100% and record again to make a mix.':!inst?'Add the music without the singer, then hear your voice over it.':inst.kind==='file'&&!inst.sure&&take.heard==='song'?'I couldn\'t line your karaoke file up with the song. Choose "Music only" above and record again so your voice fits.':'Your voice over the music. If you sound early or late, move the timing slider.';
+  mixLabels()}
+$('mixMake').onclick=()=>$('instMake').click();
+
 /* ---------- progress ---------- */
 async function renderProgress(){
   let n=0,h='';for(let i=27;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);const on=S.days[dayKey(d)];if(on)n++;h+='<i class="'+(on?'on':'')+'"></i>'}
@@ -667,15 +799,15 @@ async function renderProgress(){
   const w=weakNote();$('weak').textContent=w!=null?nn(w)+' has been the hardest note to land lately. Your practice now includes an exercise around it, unless you say your voice is rusty.':'Nothing stands out yet. After a few practices, notes you often miss will show up here and in your plan.';
   let l=[];try{l=await recs('readonly',s=>s.getAll())||[]}catch(e){}$('recs').replaceChildren(...l.reverse().map(r=>recRow(r,true)));if(!l.length)$('recs').textContent='No recordings yet.';
 }
-$('wipe').onclick=async()=>{if(!confirm('Delete your range, practice history and recordings from this browser?'))return;localStorage.removeItem(KEY);try{await recs('readwrite',s=>s.clear())}catch(e){}location.reload()};
+$('wipe').onclick=async()=>{if(!confirm('Delete your range, practice history, recordings and saved songs from this browser?'))return;localStorage.removeItem(KEY);try{await recs('readwrite',s=>s.clear());await recs('readwrite',s=>s.clear(),'songs')}catch(e){}location.reload()};
 
 /* ---------- navigation ---------- */
 function show(t){
   if(R&&t!=='practice'&&!R.paused)$('pause').click();
-  if(t!=='range')rcEnd();if(t!=='pitch')lpStop();if(t!=='songs'){if(T)tkEnd();hushMine();stopAt=null;aud.pause()}say('');
+  if(t!=='range')rcEnd();if(t!=='pitch')lpStop();if(t!=='songs'){if(T)tkEnd();hushMine();mixStop();stopAt=null;aud.pause()}say('');
   document.querySelectorAll('main>section').forEach(s=>s.hidden=s.id!==t);
   document.querySelectorAll('nav button').forEach(b=>b.dataset.tab===t?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
-  if(t==='practice'&&!R){renderSetup();showLast()}if(t==='range')renderRange();if(t==='pitch')drawLive(0);if(t==='songs'){renderFit();if(last&&last.view)drawSpot(last.view)}if(t==='progress')renderProgress();
+  if(t==='practice'&&!R){renderSetup();showLast()}if(t==='range')renderRange();if(t==='pitch')drawLive(0);if(t==='songs'){renderFit();listSongs();if(last&&last.view)drawSpot(last.view)}if(t==='progress')renderProgress();
 }
 document.querySelector('nav').onclick=e=>{const b=e.target.closest('button');if(b)show(b.dataset.tab)};
 show('practice');

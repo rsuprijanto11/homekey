@@ -6,6 +6,7 @@ A singing practice app in a single web page.
 - Guided 5 or 10 minute practices, with a live line showing your pitch
 - Song key finder, plus slow down and loop for hard parts
 - Record yourself singing along to a song file and get feedback against the original vocal
+- Turn down the singer in a song (or add a karaoke file), mix your voice over the music, and download the result
 - Private recordings and a progress page
 
 ## Use it
