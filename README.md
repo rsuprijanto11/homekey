@@ -5,6 +5,7 @@ A singing practice app in a single web page.
 - Range check that pitches every exercise to your voice
 - Guided 5 or 10 minute practices, with a live line showing your pitch
 - Song key finder, plus slow down and loop for hard parts
+- Record yourself singing along to a song file and get feedback against the original vocal
 - Private recordings and a progress page
 
 ## Use it
